@@ -108,6 +108,27 @@ class TestSave:
             loaded.save(tmp_path / "out.abc")
 
 
+def _tied_chord(rest_voice):
+    """A C#4-E4 chord tied across a barline, optionally beside a voice of
+    rests: converter21 reads ABC back that way, and music21's stripTies
+    cannot join the chords across the interleaved rests."""
+    import music21
+
+    measures = []
+    for kind in ("start", "stop"):
+        tied = music21.chord.Chord(["C#4", "E4"], quarterLength=1.5)
+        for member in tied.notes:
+            member.tie = music21.tie.Tie(kind)
+        tied.tie = music21.tie.Tie(kind)
+        if rest_voice:
+            rests = music21.note.Rest(quarterLength=1.5)
+            voices = [music21.stream.Voice([tied]), music21.stream.Voice([rests])]
+            measures.append(music21.stream.Measure(voices))
+        else:
+            measures.append(music21.stream.Measure([tied]))
+    return music21.stream.Score([music21.stream.Part(measures)])
+
+
 class TestFidelity:
     def test_identical_streams_are_exact(self, chorale):
         stream = load(chorale).stream
@@ -168,6 +189,34 @@ class TestFidelity:
         events = fidelity.note_events(stream)
         assert sum(events.values()) == 3
         assert (0.0, "unpitched C5", 2.0) in events
+
+    def test_tied_chords_merge_beside_another_voice(self):
+        events = fidelity.note_events(_tied_chord(rest_voice=True))
+        assert events == {(0.0, 61, 3.0): 1, (0.0, 64, 3.0): 1}
+
+    def test_tied_chords_merge_from_a_voice_into_a_bar_without_voices(self):
+        score = _tied_chord(rest_voice=True)
+        second = score.parts[0].getElementsByClass("Measure")[1]
+        tied = second.recurse().getElementsByClass("Chord").first()
+        for voice in list(second.voices):
+            second.remove(voice)
+        second.insert(0, tied)
+        events = fidelity.note_events(score)
+        assert events == {(0.0, 61, 3.0): 1, (0.0, 64, 3.0): 1}
+
+    def test_ties_do_not_merge_across_voices_of_a_part(self):
+        import music21
+
+        def tied(kind):
+            tied = music21.note.Note("C4")
+            tied.tie = music21.tie.Tie(kind)
+            return tied
+
+        part = music21.stream.Part()
+        part.insert(0, music21.stream.Voice([tied("start"), music21.note.Note("C4")]))
+        part.insert(0, music21.stream.Voice([music21.note.Note("C4"), tied("stop")]))
+        events = fidelity.note_events(music21.stream.Score([part]))
+        assert events == {(0.0, 60, 2.0): 1, (0.0, 60, 1.0): 1, (1.0, 60, 1.0): 1}
 
     def test_unexpandable_repeats_compare_as_written(self, chorale, monkeypatch):
         stream = load(chorale).stream
@@ -326,6 +375,10 @@ class TestBarDifferences:
         assert change["only_in_b"] == [
             "unpitched C5, 4 quarters long, 0 quarters into the bar"
         ]
+
+    def test_tied_chords_beside_another_voice_are_unchanged(self):
+        a, b = _tied_chord(rest_voice=False), _tied_chord(rest_voice=True)
+        assert fidelity.bar_differences(a, b) == []
 
 
 def test_chord_symbols_are_dropped_not_played():
