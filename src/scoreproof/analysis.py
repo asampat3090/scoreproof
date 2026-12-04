@@ -210,13 +210,14 @@ def _tempos(stream) -> list:
 
 
 def _part_info(number, part) -> dict:
-    pitches = [p for n in part.recurse().notes for p in getattr(n, "pitches", ())]
+    notes = [n for element in part.recurse().notes for n in fidelity._members(element)]
+    pitches = [p for n in notes for p in getattr(n, "pitches", ())]
     instrument = part.getInstrument(returnDefault=False)
     info = {
         "number": number,
         "name": part.partName or f"Part {number}",
         "instrument": instrument.instrumentName if instrument else "",
-        "notes": len(pitches),
+        "notes": len(notes),
     }
     if pitches:
         low, high = min(pitches), max(pitches)

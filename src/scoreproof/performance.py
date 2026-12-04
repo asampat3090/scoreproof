@@ -8,7 +8,7 @@ Read naively, that becomes 64th-note rests, ties and tuplets everywhere.
 ``interpret`` finds the beat (from the file's tempo map when the player used
 a click, otherwise by tracking it), snaps each beat to straight or triplet
 subdivisions, tidies note lengths, splits keyboard parts across two staves,
-and spells notes in the detected key.
+spells notes in the detected key, and writes drum tracks as percussion.
 """
 
 import math
@@ -33,6 +33,16 @@ LEGATO = 0.25
 SPLIT_PITCH = 60  # middle C
 HAND_SPAN = 14  # semitones one hand can cover in a chord
 FRAMES_PER_SECOND = 100
+DRUM_STAFF_POSITIONS = {
+    35: "F4",
+    36: "F4",
+    37: "C5",
+    38: "C5",
+    40: "C5",
+    42: "G5",
+    44: "D4",
+    46: "G5",
+}
 
 
 @dataclass
@@ -47,7 +57,9 @@ class PlayedNote:
 
 def is_played(midi) -> bool:
     """True when the notes do not sit on the beat grid (onsets or ends)."""
-    times = [t for inst in _pitched(midi) for n in inst.notes for t in (n.start, n.end)]
+    instruments = [inst for inst in midi.instruments if inst.notes]
+    timing = _pitched(instruments) or instruments
+    times = [t for inst in timing for n in inst.notes for t in (n.start, n.end)]
     if not times:
         return False
     beats = [midi.time_to_tick(t) / midi.resolution for t in times]
@@ -60,10 +72,10 @@ def interpret(path) -> tuple:
     import pretty_midi
 
     midi = pretty_midi.PrettyMIDI(str(path))
-    instruments = _pitched(midi)
-    if not any(inst.notes for inst in instruments):
-        raise ScoreError("This MIDI file has no pitched notes")
-    beat_times, tracked = _beats(midi)
+    instruments = [inst for inst in midi.instruments if inst.notes]
+    if not instruments:
+        raise ScoreError("This MIDI file has no notes")
+    beat_times, tracked = _beats(midi, _pitched(instruments) or instruments)
     notes = []
     for track, inst in enumerate(instruments):
         for n in inst.notes:
@@ -80,15 +92,18 @@ def interpret(path) -> tuple:
     beats_per_bar, unit = _meter(midi)
     # A tracked beat in 6/8, 9/8 or 12/8 is a dotted quarter.
     per_beat = 1.5 if tracked and unit[1] == 8 and unit[0] % 3 == 0 else 1
-    shift = _align_downbeat(notes, beats_per_bar / per_beat) if tracked else 0
+    pitched = [n for n in notes if not instruments[n.track].is_drum]
+    timing = pitched or notes
+    shift = _downbeat_shift(timing, beats_per_bar / per_beat) if tracked else 0
     for n in notes:
-        n.start, n.end = n.start * per_beat, n.end * per_beat
-    grid = _snap(notes)
+        n.start, n.end = (n.start + shift) * per_beat, (n.end + shift) * per_beat
+    grid = _snap(notes, timing)
     lead = _drop_empty_bars(notes, Fraction(beats_per_bar).limit_denominator(12))
     staves = _staves(notes, instruments)
     for staff in staves.values():
-        _tidy_lengths(staff["notes"])
-    key = _key(midi, notes)
+        if not staff["inst"].is_drum:
+            _tidy_lengths(staff["notes"])
+    key = _key(midi, pitched) if pitched else None
     tempo = _tempo(midi, beat_times, tracked)
     score = _build(staves, key, beats_per_bar, unit, tempo, Path(path).stem)
     moved = _timing_moved(notes, beat_times, lambda q: (q + lead) / per_beat - shift)
@@ -97,31 +112,28 @@ def interpret(path) -> tuple:
         "beat": "tracked (no click)" if tracked else "from the file's tempo map",
         "tempo_bpm": round(tempo),
         "grid": grid,
-        "key": f"{key.tonic.name.replace('-', 'b')} {key.mode}",
+        "key": f"{key.tonic.name.replace('-', 'b')} {key.mode}" if key else "",
         "staves": [s["name"] for s in staves.values()],
         "timing_moved_ms": moved,
     }
-    drums = sum(len(i.notes) for i in midi.instruments if i.is_drum)
-    if drums:
-        summary["left_out"] = f"{drums} drum notes (drum notation is not supported)"
     return score, summary
 
 
-def _pitched(midi) -> list:
-    return [inst for inst in midi.instruments if not inst.is_drum and inst.notes]
+def _pitched(instruments) -> list:
+    return [inst for inst in instruments if not inst.is_drum]
 
 
 # --- Finding the beat -------------------------------------------------------
 
 
-def _beats(midi) -> tuple:
+def _beats(midi, timing_instruments) -> tuple:
     """Beat times in seconds, and whether they had to be tracked.
 
     A player who used a click lines up with the file's own beats; a free
     performance only lines up by chance, so its beat is tracked instead.
     """
-    onsets = sorted(n.start for inst in _pitched(midi) for n in inst.notes)
-    end = max(n.end for inst in _pitched(midi) for n in inst.notes)
+    onsets = sorted(n.start for inst in timing_instruments for n in inst.notes)
+    end = max(n.end for inst in midi.instruments for n in inst.notes)
     # Quarter notes from the tempo map (pretty_midi's own beats follow the
     # time signature, e.g. dotted quarters in 6/8).
     file_beats = []
@@ -129,7 +141,8 @@ def _beats(midi) -> tuple:
         file_beats.append(midi.tick_to_time(len(file_beats) * midi.resolution))
     if _fits_grid(onsets, file_beats):
         return file_beats, False
-    return _track_beats(onsets, end), True
+    timing_end = max(n.end for inst in timing_instruments for n in inst.notes)
+    return _track_beats(onsets, timing_end), True
 
 
 def _fits_grid(onsets, beat_times) -> bool:
@@ -220,7 +233,7 @@ def _meter(midi) -> tuple:
     return 4, (4, 4)
 
 
-def _align_downbeat(notes, beats_per_bar) -> int:
+def _downbeat_shift(notes, beats_per_bar) -> int:
     """Without a click, put bar lines where the music leans: the beat with
     the most and lowest notes starts the bar. Returns the shift in beats."""
     bar = max(round(beats_per_bar), 1)
@@ -229,11 +242,7 @@ def _align_downbeat(notes, beats_per_bar) -> int:
         nearest = round(n.start)
         if abs(n.start - nearest) < 0.15:
             weight[nearest % bar] += 1 + max(0, 60 - n.pitch) / 24
-    shift = (bar - max(range(bar), key=lambda b: weight[b])) % bar
-    for n in notes:
-        n.start += shift
-        n.end += shift
-    return shift
+    return (bar - max(range(bar), key=lambda b: weight[b])) % bar
 
 
 def _drop_empty_bars(notes, bar) -> Fraction:
@@ -248,14 +257,14 @@ def _drop_empty_bars(notes, bar) -> Fraction:
 # --- Rhythm -----------------------------------------------------------------
 
 
-def _snap(notes) -> str:
+def _snap(notes, timing) -> str:
     """Snap onsets beat by beat to 16ths or to triplets, whichever fits.
 
     Choosing per beat keeps a stray early note in a straight passage from
     turning into a triplet. Returns a description of the grid used.
     """
     by_beat = {}
-    for n in notes:
+    for n in timing:
         by_beat.setdefault(math.floor(n.start + 1 / 8), []).append(n)
     triplet_beats = set()
     for beat, members in by_beat.items():
@@ -339,8 +348,10 @@ def _staves(notes, instruments) -> dict:
     staves = {}
     for track, inst in enumerate(instruments):
         own = [n for n in notes if n.track == track]
-        name = inst.name.strip() or _program_name(inst.program)
-        if _needs_two_staves(own, inst.program):
+        name = inst.name.strip() or (
+            "Drum Kit" if inst.is_drum else _program_name(inst.program)
+        )
+        if not inst.is_drum and _needs_two_staves(own, inst.program):
             upper, lower = _hands(own)
             staves[(track, 0)] = _staff(
                 f"{name} (right hand)", name, upper, "treble", inst, track
@@ -479,24 +490,35 @@ def _build(staves, key, beats_per_bar, unit, tempo, title):
         name = staff["inst_name"]
         part.partName = name
         part.id = f"P{number + 1}"
+        drum = staff["inst"].is_drum
         part.insert(0, meter.TimeSignature(f"{unit[0]}/{unit[1]}"))
-        part.insert(0, key)
+        if drum:
+            part.insert(0, clef.PercussionClef())
+            elements = _drum_segments(staff["notes"], end)
+        else:
+            part.insert(0, key)
+            elements = _segments(staff["notes"], key, end)
         if number == 0:
             part.insert(0, m21tempo.MetronomeMark(number=round(tempo)))
-        for element in _segments(staff["notes"], key, end):
+        for element in elements:
             part.append(element)
         part.makeMeasures(inPlace=True)
         # After makeMeasures, so the instrument stays on the part where
         # music21's getInstrument (and MusicXML readers) look for it.
-        inst = instrument.instrumentFromMidiProgram(staff["inst"].program)
+        inst = (
+            instrument.UnpitchedPercussion()
+            if drum
+            else instrument.instrumentFromMidiProgram(staff["inst"].program)
+        )
         inst.partName = name
         part.insert(0, inst)
         if staff["clef"]:
             _hand_clefs(part, staff["clef"])
-        else:
+        elif not drum:
             part.getElementsByClass("Measure")[0].insert(0, clef.bestClef(part))
         part.makeTies(inPlace=True)
-        makeNotation.makeAccidentalsInMeasureStream(part, useKeySignature=key)
+        if not drum:
+            makeNotation.makeAccidentalsInMeasureStream(part, useKeySignature=key)
         part.makeBeams(inPlace=True)
         score.insert(0, part)
         if staff["group"] is not None:
@@ -504,6 +526,48 @@ def _build(staves, key, beats_per_bar, unit, tempo, title):
     for members in groups.values():
         score.insert(0, layout.StaffGroup(members, symbol="brace", barTogether=True))
     return score
+
+
+def _drum_segments(notes, end) -> list:
+    """Write each onset as one hit or chord, clipping overlaps at the next hit."""
+    from music21 import instrument, note, percussion
+    from music21.midi.percussion import MIDIPercussionException, PercussionMapper
+
+    by_onset = {}
+    for hit in notes:
+        by_onset.setdefault(hit.start, {})[hit.pitch] = hit
+    onsets = sorted(by_onset)
+    elements = []
+    previous_end = 0
+    mapper = PercussionMapper()
+    for start, next_start in zip(onsets, onsets[1:] + [end]):
+        if previous_end < start:
+            elements.append(note.Rest(quarterLength=start - previous_end))
+        hits = by_onset[start]
+        previous_end = min(next_start, max(hit.end for hit in hits.values()))
+        length = previous_end - start
+        members = []
+        for pitch, hit in sorted(hits.items()):
+            try:
+                inst = mapper.midiPitchToInstrument(pitch)
+            except MIDIPercussionException:
+                inst = instrument.UnpitchedPercussion()
+            inst.percMapPitch = pitch
+            member = note.Unpitched(
+                displayName=DRUM_STAFF_POSITIONS.get(pitch, "B4"),
+                storedInstrument=inst,
+                quarterLength=length,
+            )
+            member.volume.velocity = hit.velocity
+            members.append(member)
+        elements.append(
+            members[0]
+            if len(members) == 1
+            else percussion.PercussionChord(members, quarterLength=length)
+        )
+    if previous_end < end:
+        elements.append(note.Rest(quarterLength=end - previous_end))
+    return elements
 
 
 def _hand_clefs(part, start):
