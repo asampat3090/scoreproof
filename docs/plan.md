@@ -45,7 +45,7 @@ Remaining gaps:
 - Benchmark (`benchmarks/played_midi/`): notes on the right beat 99% with a click (music21 alone: 64%) and 81–82% without (6–21%).
 - **Also fixed:** MIDI export crashed on repeat marks that do not pair up (an excerpt cut mid-repeat). The repeats are now played once as written.
 - 238 tests, 100% coverage.
-- **Known limits:** without a click, 2 of 10 benchmark readings come out at double or half speed. A note held under moving voices is shown with ties, not as a second voice. Drum tracks are left out.
+- **Known limits:** without a click, 2 of 10 benchmark readings come out at double or half speed. A note held under moving voices is shown with ties, not as a second voice.
 
 ## What it does
 

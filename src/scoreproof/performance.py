@@ -43,6 +43,8 @@ DRUM_STAFF_POSITIONS = {
     44: "D4",
     46: "G5",
 }
+# General MIDI hi-hats, crashes, rides, and effects cymbals.
+CYMBAL_PITCHES = {42, 44, 46, 49, 51, 52, 53, 55, 57, 59}
 
 
 @dataclass
@@ -93,11 +95,12 @@ def interpret(path) -> tuple:
     # A tracked beat in 6/8, 9/8 or 12/8 is a dotted quarter.
     per_beat = 1.5 if tracked and unit[1] == 8 and unit[0] % 3 == 0 else 1
     pitched = [n for n in notes if not instruments[n.track].is_drum]
+    drums = [n for n in notes if instruments[n.track].is_drum]
     timing = pitched or notes
     shift = _downbeat_shift(timing, beats_per_bar / per_beat) if tracked else 0
     for n in notes:
         n.start, n.end = (n.start + shift) * per_beat, (n.end + shift) * per_beat
-    grid = _snap(notes, timing)
+    grid = _snap(pitched, drums)
     lead = _drop_empty_bars(notes, Fraction(beats_per_bar).limit_denominator(12))
     staves = _staves(notes, instruments)
     for staff in staves.values():
@@ -257,30 +260,47 @@ def _drop_empty_bars(notes, bar) -> Fraction:
 # --- Rhythm -----------------------------------------------------------------
 
 
-def _snap(notes, timing) -> str:
+def _snap(pitched, drums) -> str:
     """Snap onsets beat by beat to 16ths or to triplets, whichever fits.
 
-    Choosing per beat keeps a stray early note in a straight passage from
-    turning into a triplet. Returns a description of the grid used.
+    Drums follow pitched onsets where available and pick their own grid
+    elsewhere. A drum fill cannot move a pitched note's release.
     """
+    pitched_offsets = _offsets_by_beat(pitched)
+    drum_offsets = _offsets_by_beat(drums)
+    pitched_triplets = _triplet_beats(pitched_offsets)
+    drum_triplets = pitched_triplets | _triplet_beats(
+        {
+            beat: offsets
+            for beat, offsets in drum_offsets.items()
+            if beat not in pitched_offsets
+        }
+    )
+    for notes, triplets in ((pitched, pitched_triplets), (drums, drum_triplets)):
+        for n in notes:
+            n.start = _round(n.start, triplets)
+            n.end = max(_round(n.end, triplets), n.start + _step(n.start, triplets))
+    if drum_triplets:
+        return "16th notes and triplets"
+    return "16th notes"
+
+
+def _offsets_by_beat(notes) -> dict:
     by_beat = {}
-    for n in timing:
-        by_beat.setdefault(math.floor(n.start + 1 / 8), []).append(n)
+    for n in notes:
+        beat = math.floor(n.start + 1 / 8)
+        by_beat.setdefault(beat, []).append(n.start - beat)
+    return by_beat
+
+
+def _triplet_beats(by_beat) -> set:
     triplet_beats = set()
-    for beat, members in by_beat.items():
-        offsets = [n.start - beat for n in members]
+    for beat, offsets in by_beat.items():
         straight = sum(abs(o * 4 - round(o * 4)) / 4 for o in offsets)
         triplet = sum(abs(o * 3 - round(o * 3)) / 3 for o in offsets)
         if triplet * TRIPLET_PENALTY + 0.01 < straight:
             triplet_beats.add(beat)
-    for n in notes:
-        n.start = _round(n.start, triplet_beats)
-        n.end = max(
-            _round(n.end, triplet_beats), n.start + _step(n.start, triplet_beats)
-        )
-    if triplet_beats:
-        return "16th notes and triplets"
-    return "16th notes"
+    return triplet_beats
 
 
 def _division(position, triplet_beats) -> int:
@@ -558,6 +578,8 @@ def _drum_segments(notes, end) -> list:
                 storedInstrument=inst,
                 quarterLength=length,
             )
+            if pitch in CYMBAL_PITCHES:
+                member.notehead = "x"
             member.volume.velocity = hit.velocity
             members.append(member)
         elements.append(

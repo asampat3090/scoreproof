@@ -210,7 +210,11 @@ def _tempos(stream) -> list:
 
 
 def _part_info(number, part) -> dict:
-    notes = [n for element in part.recurse().notes for n in fidelity._members(element)]
+    notes = [
+        n
+        for element in part.recurse().notes
+        for n in getattr(element, "notes", (element,))
+    ]
     pitches = [p for n in notes for p in getattr(n, "pitches", ())]
     instrument = part.getInstrument(returnDefault=False)
     info = {

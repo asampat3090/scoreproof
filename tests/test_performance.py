@@ -162,7 +162,13 @@ def test_key_signature_in_the_file_wins(tmp_path):
 
 def test_played_midi_keeps_drum_hits_on_a_percussion_staff(tmp_path):
     notes = [(i * 0.5 + 0.01 * (-1) ** i, i * 0.5 + 0.4, 67) for i in range(8)]
-    drums = [(0.01, 0.08, 36), (0.01, 0.09, 42), (0.5, 0.58, 38), (4.5, 4.58, 39)]
+    drums = [
+        (0.01, 0.08, 36),
+        (0.01, 0.09, 42),
+        (0.5, 0.58, 38),
+        (4.5, 4.58, 39),
+        (4.75, 4.83, 49),
+    ]
     path = write_midi(tmp_path / "band.mid", notes, drums=drums)
     score = load(path)
     assert score.interpretation["played_midi"]
@@ -173,24 +179,52 @@ def test_played_midi_keeps_drum_hits_on_a_percussion_staff(tmp_path):
     assert note_events(score.stream) & piano_events == piano_events
     kit = score.stream.parts[1]
     assert kit.recurse().getElementsByClass(clef.PercussionClef).first() is not None
-    chord, snare, clap = kit.flatten().notes
+    chord, snare, clap, crash = kit.flatten().notes
     assert isinstance(chord, percussion.PercussionChord)
-    assert all(
-        isinstance(hit, m21note.Unpitched) for hit in (*chord.notes, snare, clap)
-    )
-    assert [
-        hit.storedInstrument.percMapPitch for hit in (*chord.notes, snare, clap)
-    ] == [36, 42, 38, 39]
-    assert [hit.offset for hit in (chord, snare, clap)] == [0, 1, 9]
+    hits = (*chord.notes, snare, clap, crash)
+    assert all(isinstance(hit, m21note.Unpitched) for hit in hits)
+    assert [hit.storedInstrument.percMapPitch for hit in hits] == [36, 42, 38, 39, 49]
+    assert [hit.offset for hit in (chord, snare, clap, crash)] == [0, 1, 9, 9.5]
+    assert [hit.notehead for hit in hits] == ["normal", "x", "normal", "normal", "x"]
 
     drum_info = inspect(path, bars=None)["parts"][1]
-    assert drum_info["notes"] == 4
+    assert drum_info["notes"] == 5
     assert "range" not in drum_info
 
     written = convert(path, to="musicxml")
     reread = load(written.output).stream
     assert reread.parts[1].recurse().getElementsByClass(clef.PercussionClef).first()
     assert note_events(reread) == note_events(score.stream)
+    chord, _, _, crash = reread.parts[1].flatten().notes
+    assert sorted(hit.notehead for hit in chord.notes) == ["normal", "x"]
+    assert crash.notehead == "x"
+
+
+def test_drum_triplets_use_beats_without_pitched_onsets(tmp_path):
+    notes = [(0.01, 0.65, 67)] + [
+        (i * 0.5 + 0.01 * (-1) ** i, i * 0.5 + 0.4, 67) for i in range(2, 8)
+    ]
+    third = 0.5 / 3
+    drums = [
+        (beat * 0.5 + k * third + 0.004, beat * 0.5 + (k + 1) * third, 38)
+        for beat in (1, 2)
+        for k in range(3)
+    ]
+    score = load(write_midi(tmp_path / "band.mid", notes, drums=drums))
+    piano_only = load(write_midi(tmp_path / "piano.mid", notes))
+    piano, kit = score.stream.parts
+    assert [(n.offset, n.quarterLength) for n in piano.flatten().notes] == [
+        (n.offset, n.quarterLength) for n in piano_only.stream.parts[0].flatten().notes
+    ]
+    assert score.interpretation["grid"] == "16th notes and triplets"
+    assert [hit.offset for hit in kit.flatten().notes] == [
+        1,
+        Fraction(4, 3),
+        Fraction(5, 3),
+        2,
+        2.25,
+        2.75,
+    ]
 
 
 def test_played_drum_only_midi_does_not_need_a_key(tmp_path):
