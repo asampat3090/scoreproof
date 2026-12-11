@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 (2026-12-10)
+
+Thanks to our first community contributors, @maoji-y and @Beehtrix!
+
+### New
+- MIDI played on a keyboard or in a DAW now keeps its drum tracks. Each drum track is written on a percussion staff, with x noteheads for hi-hats and cymbals, and drum fills get their own triplet or 16th grid (#9, @maoji-y).
+
+### Fixed
+- Chords tied across a barline are no longer reported as changed after a round trip through ABC. The ABC file kept the tie; the note-by-note check was misreading it (#8, @Beehtrix).
+
 ## 0.2.0 (2026-11-05)
 
 ### New: run Scoreproof as a web service
