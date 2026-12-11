@@ -543,6 +543,35 @@ def _error(message: str, status: int) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
 
+class NoMcpStream:
+    """Answer ``GET /mcp`` with 405 (ASGI middleware).
+
+    The server is stateless and never sends unprompted messages, but the SDK
+    would hold that stream open, idle, until Cloud Run's request timeout, and
+    every open request is billed. The MCP spec lets servers refuse it.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] == "http"
+            and scope["method"] == "GET"
+            and scope["path"].rstrip("/") == "/mcp"
+        ):
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 405,
+                    "headers": [(b"allow", b"POST")],
+                }
+            )
+            await send({"type": "http.response.body", "body": b""})
+            return
+        await self.app(scope, receive, send)
+
+
 class RateLimit:
     """Per-IP sliding-window limits on POSTs (ASGI middleware).
 
@@ -632,7 +661,7 @@ def create_app():
             Route("/files/{key:path}", download),
         ]
     )
-    return RateLimit(app)
+    return RateLimit(NoMcpStream(app))
 
 
 def main(host="127.0.0.1", port=8080):

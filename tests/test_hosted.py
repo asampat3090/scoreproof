@@ -369,6 +369,13 @@ def test_mcp_over_http(web):
     assert "render" in [tool["name"] for tool in tools]
 
 
+def test_mcp_refuses_the_idle_stream(web):
+    # An open GET stream would sit idle, and billed, until the request timeout.
+    for path in ("/mcp", "/mcp/"):
+        refused = web.get(path, headers={"accept": "text/event-stream"})
+        assert refused.status_code == 405 and refused.headers["allow"] == "POST"
+
+
 def test_rate_limits_by_client_address(monkeypatch):
     app = hosted.create_app()
     app.limits = {"/upload": (2, 600)}

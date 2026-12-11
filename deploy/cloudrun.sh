@@ -39,7 +39,7 @@ gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
 # Small, capped and scale-to-zero: at most 3 instances of 4 requests each.
 gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" \
   --allow-unauthenticated --cpu 2 --memory 2Gi --concurrency 4 \
-  --min-instances 0 --max-instances 3 --timeout 300 \
+  --min-instances 0 --max-instances 3 --timeout 60 \
   --update-env-vars "SCOREPROOF_BUCKET=$BUCKET"
 
 URL="${PUBLIC_URL:-$(gcloud run services describe "$SERVICE" --project "$PROJECT" \
