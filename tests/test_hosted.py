@@ -1,5 +1,6 @@
 """Tests for the hosted service: storage, links, MCP tools and web routes."""
 
+import json
 import os
 import socket
 import sys
@@ -374,6 +375,47 @@ def test_mcp_refuses_the_idle_stream(web):
     for path in ("/mcp", "/mcp/"):
         refused = web.get(path, headers={"accept": "text/event-stream"})
         assert refused.status_code == 405 and refused.headers["allow"] == "POST"
+
+
+def test_mcp_calls_are_logged_without_the_music(web, capsys):
+    response = web.post(
+        "/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "inspect",
+                "arguments": {"content": "X:1\nK:C\nCDEF|]\n", "bars": "1-2"},
+            },
+        },
+        headers={
+            "accept": "application/json, text/event-stream",
+            "x-cloud-trace-context": "abc123/1;o=1",
+        },
+    )
+    assert response.status_code == 200
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    start, done = [line for line in lines if line["message"].startswith("mcp")]
+    assert start["message"] == "mcp start" and done["message"] == "mcp done"
+    assert start["tool"] == "inspect" and start["trace"] == "abc123"
+    assert start["arguments"] == {"content": "15 chars", "bars": "1-2"}
+    assert done["seconds"] >= 0
+
+
+def test_describe_call():
+    link = {"file": "https://example.com/a/song.mid", "to": "pdf"}
+    call = {"method": "tools/call", "params": {"name": "render", "arguments": link}}
+    assert hosted._describe_call(json.dumps(call).encode()) == {
+        "method": "tools/call",
+        "tool": "render",
+        "arguments": {"file": "example.com", "to": "pdf"},
+    }
+    assert hosted._describe_call(b'{"method": "tools/list"}') == {
+        "method": "tools/list"
+    }
+    assert hosted._describe_call(b"nope") == {"method": "(not json)"}
+    assert hosted._describe_call(b"[]") == {"method": "(batch)"}
 
 
 def test_rate_limits_by_client_address(monkeypatch):

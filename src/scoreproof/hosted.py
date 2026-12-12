@@ -572,6 +572,72 @@ class NoMcpStream:
         await self.app(scope, receive, send)
 
 
+class LogMcpCalls:
+    """Log each MCP request's method, tool and time taken (ASGI middleware).
+
+    Logs the start too, so a request that hangs until the Cloud Run timeout
+    still shows what it was. Records only the link's host and the content's
+    size, never the music itself.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if not (
+            scope["type"] == "http"
+            and scope["method"] == "POST"
+            and scope["path"].rstrip("/") == "/mcp"
+        ):
+            return await self.app(scope, receive, send)
+        chunks, more = [], True
+        while more:
+            message = await receive()
+            chunks.append(message)
+            more = message.get("more_body", False)
+        call = _describe_call(b"".join(c.get("body", b"") for c in chunks))
+        trace = dict(scope.get("headers", [])).get(b"x-cloud-trace-context", b"")
+        call["trace"] = trace.decode().split("/")[0]
+        _log("mcp start", call)
+        started = time.monotonic()
+
+        async def replay():
+            return chunks.pop(0) if chunks else await receive()
+
+        try:
+            await self.app(scope, replay, send)
+        finally:
+            call["seconds"] = round(time.monotonic() - started, 2)
+            _log("mcp done", call)
+
+
+def _describe_call(body: bytes) -> dict:
+    try:
+        message = json.loads(body)
+    except ValueError:
+        return {"method": "(not json)"}
+    if not isinstance(message, dict):
+        return {"method": "(batch)"}
+    call = {"method": message.get("method")}
+    params = message.get("params") or {}
+    if call["method"] == "tools/call" and isinstance(params, dict):
+        arguments = params.get("arguments") or {}
+        call["tool"] = params.get("name")
+        call["arguments"] = {
+            key: (
+                urllib.parse.urlsplit(value).hostname
+                if key == "file" and isinstance(value, str)
+                else f"{len(value)} chars" if key == "content" else value
+            )
+            for key, value in arguments.items()
+        }
+    return call
+
+
+def _log(message: str, fields: dict):
+    print(json.dumps({"severity": "INFO", "message": message, **fields}), flush=True)
+
+
 class RateLimit:
     """Per-IP sliding-window limits on POSTs (ASGI middleware).
 
@@ -661,7 +727,7 @@ def create_app():
             Route("/files/{key:path}", download),
         ]
     )
-    return RateLimit(NoMcpStream(app))
+    return RateLimit(NoMcpStream(LogMcpCalls(app)))
 
 
 def main(host="127.0.0.1", port=8080):
