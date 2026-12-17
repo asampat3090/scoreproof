@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 (2026-12-17)
+
+### Fixed
+- Works on Windows. Sheet music (SVG, PDF, PNG) no longer fails to save under a non-UTF-8 locale, multi-page output is named correctly, and the hosted service's results hide its scratch folder on every platform (#11, reported by @maoji-y).
+
+### Also
+- Every change is now tested on Linux, Windows and macOS before it can merge or deploy.
+
 ## 0.2.2 (2026-12-17)
 
 ### Fixed
