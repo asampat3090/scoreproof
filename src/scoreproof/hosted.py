@@ -244,7 +244,7 @@ def run_on(operation, *sources: dict) -> dict:
         try:
             result = operation(*paths)
         except ScoreError as exc:
-            raise ScoreError(str(exc).replace(f"{folder}/", "")) from None
+            raise ScoreError(_relative(str(exc), str(folder))) from None
         inputs = {str(p): p.name for p in paths}
         return _published(result, str(folder), inputs)
 
@@ -260,8 +260,15 @@ def _published(value, folder: str, inputs: dict):
         path = Path(value)
         if path.is_file():
             return save(path.name, path.read_bytes())
-        return value.replace(f"{folder}/", "")
+        return _relative(value, folder)
     return value
+
+
+def _relative(text: str, folder: str) -> str:
+    """Hide the scratch folder in text, writing what follows it with ``/``
+    whatever the platform."""
+    prefix = re.escape(folder + os.sep)
+    return re.sub(prefix + r"(\S*)", lambda m: m.group(1).replace(os.sep, "/"), text)
 
 
 def _tool_errors(fn):
@@ -457,13 +464,17 @@ def list_formats() -> dict[str, Any]:
 
 
 async def home(request: Request) -> HTMLResponse:
-    page = resources.files("scoreproof").joinpath("drop.html").read_text()
+    page = (
+        resources.files("scoreproof").joinpath("drop.html").read_text(encoding="utf-8")
+    )
     return HTMLResponse(page.replace("{{MCP_URL}}", f"{public_url()}/mcp"))
 
 
 def page(name: str):
     async def show(request: Request) -> HTMLResponse:
-        return HTMLResponse(resources.files("scoreproof").joinpath(name).read_text())
+        return HTMLResponse(
+            resources.files("scoreproof").joinpath(name).read_text(encoding="utf-8")
+        )
 
     return show
 
