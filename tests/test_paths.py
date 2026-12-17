@@ -9,6 +9,7 @@ from scoreproof.paths import input_path, output_path, parse_bars
 def test_input_path_expands_and_resolves(tmp_path, monkeypatch):
     (tmp_path / "a.mid").write_bytes(b"")
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
     assert input_path("~/a.mid") == (tmp_path / "a.mid").resolve()
 
 

@@ -72,7 +72,7 @@ def _svg(source: Path, output) -> dict:
     files = []
     for page in range(1, toolkit.getPageCount() + 1):
         target = first if page == 1 else _page_path(first, page)
-        target.write_text(toolkit.renderToSVG(page))
+        target.write_text(toolkit.renderToSVG(page), encoding="utf-8")
         files.append(str(target))
     return {"output": files[0], "pages": len(files), "files": files}
 
@@ -106,9 +106,11 @@ def _printed(source: Path, output, to: str, page_size: str) -> dict:
             f"#set page(width: {width / 10}mm, height: {height / 10}mm, margin: 0pt)"
         ]
         for page in range(1, pages + 1):
-            (folder / f"{page}.svg").write_text(_for_typst(toolkit.renderToSVG(page)))
+            (folder / f"{page}.svg").write_text(
+                _for_typst(toolkit.renderToSVG(page)), encoding="utf-8"
+            )
             lines.append(f'#page(image("{page}.svg", width: 100%, height: 100%))')
-        (folder / "score.typ").write_text("\n".join(lines))
+        (folder / "score.typ").write_text("\n".join(lines), encoding="utf-8")
         rendered = typst.compile(
             str(folder / "score.typ"),
             root=str(folder),
@@ -144,7 +146,7 @@ def _text_font() -> bytes:
     """
     from fontTools.ttLib import TTFont
 
-    css = (_verovio_data() / f"{MUSIC_FONT}.css").read_text()
+    css = (_verovio_data() / f"{MUSIC_FONT}.css").read_text(encoding="utf-8")
     data = base64.b64decode(re.search(r"base64,([^)]+)\)", css).group(1))
     font = TTFont(io.BytesIO(data))
     font.flavor = None
@@ -165,7 +167,7 @@ def _musicxml_text(source: Path) -> str:
         return musicxml.normalize(source.read_bytes()).xml.decode("utf-8")
     with tempfile.TemporaryDirectory() as tmp:
         written = score.save(Path(tmp) / "score.musicxml", "musicxml")
-        return written.read_text()
+        return written.read_text(encoding="utf-8")
 
 
 def _wav(source: Path, output) -> dict:

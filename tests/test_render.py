@@ -1,6 +1,7 @@
 """Tests for rendering sheet music and audio."""
 
 import wave
+from pathlib import Path
 
 import pytest
 
@@ -67,7 +68,7 @@ def test_png_of_many_pages(chorale_file, monkeypatch):
 
     monkeypatch.setattr(typst, "compile", lambda *a, **k: [b"one", b"two"])
     result = render.render(chorale_file, "png")
-    assert [f.rsplit("/", 1)[1] for f in result["files"]] == [
+    assert [Path(f).name for f in result["files"]] == [
         "chorale.png",
         "chorale-page2.png",
     ]
@@ -100,7 +101,7 @@ def test_long_scores_render_one_file_per_page(chorale_file, monkeypatch):
 
     monkeypatch.setattr(verovio, "toolkit", ThreePages)
     result = render.render(chorale_file, "svg")
-    assert [f.rsplit("/", 1)[1] for f in result["files"]] == [
+    assert [Path(f).name for f in result["files"]] == [
         "chorale.svg",
         "chorale-page2.svg",
         "chorale-page3.svg",

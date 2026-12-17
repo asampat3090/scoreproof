@@ -55,7 +55,7 @@ def excerpt(stream, bars, parts=None) -> dict:
     piece, start, end = subset(stream, f"{start}-{end}", parts)
     with tempfile.TemporaryDirectory() as tmp:
         written = piece.write("abc", fp=str(Path(tmp) / "excerpt.abc"))
-        abc = Path(written).read_text()
+        abc = Path(written).read_text(encoding="utf-8")
     return {
         "bars": f"{start}-{end}",
         "parts": [p.partName for p in piece.parts],
