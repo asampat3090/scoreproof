@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 (2026-12-17)
+
+### Fixed
+- The hosted connector no longer holds `GET /mcp` streams open. It never sends unprompted messages, so it now answers with 405, as the MCP spec allows, instead of keeping an idle, billed connection until the request timeout. Clients carry on over POST.
+- `scoreproof --version`, the MCP server and the hosted `/health` page reported 0.1.0 whatever version was installed. They now report the real version.
+
+### Also
+- The hosted service logs each MCP call's method, tool and duration, so slow or stuck calls can be traced. It records only a link's host and the length of pasted content, never the music itself.
+- `deploy/cloudrun.sh` sets a 60-second request timeout. Every normal request finishes in a few seconds.
+
 ## 0.2.1 (2026-12-10)
 
 Thanks to our first community contributors, @maoji-y and @Beehtrix!
