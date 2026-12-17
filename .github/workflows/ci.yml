@@ -26,8 +26,8 @@ jobs:
       - name: Run tests with coverage
         run: pytest --cov=scoreproof --cov-fail-under=95
 
-  # Windows and macOS run on every PR and push but do not hold up deploys:
-  # GitHub's macOS runners are sometimes unavailable for long stretches.
+  # Windows and macOS. A job GitHub cancels for want of a runner proves
+  # nothing: re-run it (gh run rerun <id> --failed) until it actually runs.
   test-other-os:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -51,10 +51,10 @@ jobs:
       - name: Run tests with coverage
         run: pytest --cov=scoreproof --cov-fail-under=95
 
-  # Every push to main that passes the tests goes live on Cloud Run.
+  # Every push to main that passes the tests on every OS goes live on Cloud Run.
   # One-time setup: deploy/github-setup.sh, then set the two repository variables.
   deploy:
-    needs: test
+    needs: [test, test-other-os]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_SERVICE_ACCOUNT != ''
     runs-on: ubuntu-latest
     concurrency: deploy
