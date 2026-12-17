@@ -7,17 +7,35 @@ on:
 
 jobs:
   test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          black --check src tests benchmarks
+          flake8 src tests benchmarks
+      - name: Run tests with coverage
+        run: pytest --cov=scoreproof --cov-fail-under=95
+
+  # Windows and macOS run on every PR and push but do not hold up deploys:
+  # GitHub's macOS runners are sometimes unavailable for long stretches.
+  test-other-os:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.12", "3.13"]
-        include:
-          - os: windows-latest
-            python-version: "3.13"
-          - os: macos-latest
-            python-version: "3.13"
+        os: [windows-latest, macos-latest]
+        python-version: ["3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
