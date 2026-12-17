@@ -1,9 +1,9 @@
 [project]
 name = "scoreproof-plugin"
-version = "0.2.2"
+version = "0.2.3"
 description = "Locked environment for the Scoreproof MCP server in the Claude plugin."
 requires-python = ">=3.12,<3.14"
-dependencies = ["scoreproof==0.2.2"]
+dependencies = ["scoreproof==0.2.3"]
 
 [tool.uv]
 package = false
