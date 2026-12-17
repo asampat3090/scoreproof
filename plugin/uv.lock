@@ -815,7 +815,7 @@ wheels = [
 
 [[package]]
 name = "scoreproof"
-version = "0.2.1"
+version = "0.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "brotli" },
@@ -827,21 +827,21 @@ dependencies = [
     { name = "typst" },
     { name = "verovio" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1b/05/c029dda28d8b54bfe3615915e3b4994a729c871d4859f5e569cb545cf4c2/scoreproof-0.2.1.tar.gz", hash = "sha256:590b3a4a2441b7a4d9194b94ba648e69db201400b7b9fb9145c181325cb97acb", size = 100964, upload-time = "2026-12-11T07:40:05.568Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b8/16/ea0fcf45e7c865bc79a5e6b4f13e8baa9421cde27cd61a27bf01b5f5f673/scoreproof-0.2.2.tar.gz", hash = "sha256:e3b8fb07b4670b6b68570bfd0e8c9402a099a443a4a4f9b2d77d5a5151354462", size = 102602, upload-time = "2026-12-17T08:07:05.428Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6e/cf/cdad5353866109f45144f0db02634daf583d058112f708bcbbe2e7fcb220/scoreproof-0.2.1-py3-none-any.whl", hash = "sha256:14ed1ce0d93c50f2a370c53135519554dcf85a8738b99dc24a0f69146bddd72c", size = 79810, upload-time = "2026-12-11T07:40:04.421Z" },
+    { url = "https://files.pythonhosted.org/packages/60/e2/acfc6b747cb7c6eccee4c2c05afa0aa112d7388c448e66f563d5f3f91dc0/scoreproof-0.2.2-py3-none-any.whl", hash = "sha256:313c40b581cd28daff21908d81f1a64bb50b250f1fc70e4adf1ce69f3347b440", size = 80732, upload-time = "2026-12-17T08:07:04.321Z" },
 ]
 
 [[package]]
 name = "scoreproof-plugin"
-version = "0.2.1"
+version = "0.2.2"
 source = { virtual = "." }
 dependencies = [
     { name = "scoreproof" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "scoreproof", specifier = "==0.2.1" }]
+requires-dist = [{ name = "scoreproof", specifier = "==0.2.2" }]
 
 [[package]]
 name = "six"
