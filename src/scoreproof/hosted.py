@@ -290,6 +290,9 @@ server = MCPServer(
     instructions=INSTRUCTIONS.format(upload_url=public_url()),
     version=__version__,
     website_url="https://github.com/asampat3090/scoreproof",
+    # The tool list never changes, so there are no events to listen for. Served,
+    # subscriptions/listen would hold an idle, billed stream until the timeout.
+    subscriptions=False,
 )
 
 READ_ONLY = ToolAnnotations(

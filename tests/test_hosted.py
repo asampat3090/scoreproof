@@ -377,6 +377,32 @@ def test_mcp_refuses_the_idle_stream(web):
         assert refused.status_code == 405 and refused.headers["allow"] == "POST"
 
 
+def test_mcp_refuses_to_listen_for_events(web):
+    # Served, a listen request would hold an idle stream until the timeout.
+    protocol = "2026-07-28"
+    meta = {
+        "io.modelcontextprotocol/protocolVersion": protocol,
+        "io.modelcontextprotocol/clientInfo": {"name": "test", "version": "0"},
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+    request = {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "subscriptions/listen",
+        "params": {"notifications": {"toolsListChanged": True}, "_meta": meta},
+    }
+    headers = {
+        "accept": "application/json, text/event-stream",
+        "mcp-protocol-version": protocol,
+        "mcp-method": "subscriptions/listen",
+    }
+    # Streamed, so a served listen fails on its event-stream headers instead
+    # of hanging the test waiting for a body that never ends.
+    with web.stream("POST", "/mcp", json=request, headers=headers) as response:
+        assert response.headers["content-type"].startswith("application/json")
+        assert "Method not found" in response.read().decode()
+
+
 def test_mcp_calls_are_logged_without_the_music(web, capsys):
     response = web.post(
         "/mcp",
