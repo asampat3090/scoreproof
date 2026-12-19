@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The hosted connector no longer serves `subscriptions/listen` (MCP 2026-07-28). Its tools never change, so there is nothing to send; it now answers "Method not found" at once instead of holding an idle, billed stream until the 60-second timeout.
+
 ## 0.2.3 (2026-12-17)
 
 ### Fixed
