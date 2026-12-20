@@ -1,0 +1,46 @@
+name: Retry unstarted jobs
+
+# GitHub sometimes finds no runner for a job (macOS most often): the job
+# waits, then is cancelled without running a single step. That proves
+# nothing, so re-run it, up to 5 attempts in all. If any job ran and did not
+# pass, nothing is re-run: that run has a real failure to look at.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run jobs that never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --paginate --jq '.jobs[]')
+          unstarted=$(echo "$jobs" | jq -r 'select(.conclusion == "cancelled" and ((.steps // []) | length) == 0) | .name')
+          ran_and_failed=$(echo "$jobs" | jq -r 'select(.conclusion == "failure" or .conclusion == "timed_out" or (.conclusion == "cancelled" and ((.steps // []) | length) > 0)) | .name')
+          if [ -n "$ran_and_failed" ]; then
+            echo "Jobs that ran and did not pass (not retried):"
+            echo "$ran_and_failed"
+            exit 0
+          fi
+          if [ -z "$unstarted" ]; then
+            echo "Every job started; nothing to retry."
+            exit 0
+          fi
+          echo "Never started on attempt $ATTEMPT:"
+          echo "$unstarted"
+          if [ "$ATTEMPT" -ge 5 ]; then
+            echo "::error::Still no runner after $ATTEMPT attempts; re-run by hand: gh run rerun $RUN --failed"
+            exit 1
+          fi
+          gh run rerun "$RUN" --failed -R "$REPO"
