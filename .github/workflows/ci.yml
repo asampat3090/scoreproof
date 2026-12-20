@@ -27,7 +27,7 @@ jobs:
         run: pytest --cov=scoreproof --cov-fail-under=95
 
   # Windows and macOS. A job GitHub cancels for want of a runner proves
-  # nothing: re-run it (gh run rerun <id> --failed) until it actually runs.
+  # nothing; retry-unstarted.yml re-runs it automatically.
   test-other-os:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -50,6 +50,19 @@ jobs:
           flake8 src tests benchmarks
       - name: Run tests with coverage
         run: pytest --cov=scoreproof --cov-fail-under=95
+
+  # The Claude plugin installs a pinned scoreproof from PyPI: its pins must
+  # agree with each other and uv.lock must match them.
+  plugin-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.3.3
+      - name: Plugin pins agree
+        run: python3 .github/scripts/check_plugin_pins.py
+      - name: uv.lock matches the pins
+        working-directory: plugin
+        run: uv lock --check
 
   # Every push to main that passes the tests on every OS goes live on Cloud Run.
   # One-time setup: deploy/github-setup.sh, then set the two repository variables.

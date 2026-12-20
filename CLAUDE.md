@@ -46,7 +46,7 @@ Front ends:
 
 ## Hosted service
 
-Live at https://scoreproof-fkkuctjokq-uc.a.run.app (Cloud Run, project `scoreproof-hosted`, us-central1; $10/month budget alert). Pushes to `main` that pass CI deploy automatically (the `deploy` job, once `deploy/github-setup.sh` has run and its two repository variables are set). Manual deploy: `PROJECT=scoreproof-hosted deploy/cloudrun.sh`. Cloud Run's front end swallows `/healthz`, so the health check is `/health`.
+Live at https://scoreproof-fkkuctjokq-uc.a.run.app (Cloud Run, project `scoreproof-hosted`, us-central1; $10/month budget alert). Pushes to `main` that pass CI deploy automatically (the `deploy` job, once `deploy/github-setup.sh` has run and its two repository variables are set). Manual deploy: `PROJECT=scoreproof-hosted deploy/cloudrun.sh`. Deploys wait for the tests on Linux, Windows and macOS; a job GitHub cancels before it starts (no macOS runner) is re-run by `retry-unstarted.yml`, up to 5 attempts. The `plugin-lock` job checks that the plugin's pins agree and `uv.lock` matches them. Cloud Run's front end swallows `/healthz`, so the health check is `/health`.
 
 Listings that point at it: the Claude connectors directory (submitted 2026-11-04) and the ChatGPT app directory (package in `chatgpt/`, built with `chatgpt/build.sh`; set `SCOREPROOF_OPENAI_CHALLENGE` on the service for its domain check). Tool changes go live without resubmitting; keep every tool's `title` and explicit `readOnlyHint`/`destructiveHint`/`openWorldHint`, both directories require them.
 
