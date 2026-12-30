@@ -142,17 +142,26 @@ def _for_typst(svg: str) -> str:
 def _text_font() -> bytes:
     """The music font as OpenType, for symbols set as text (tempo marks).
 
-    Verovio embeds it in its CSS as WOFF2, which Typst cannot read.
+    Verovio ships it as WOFF2, which Typst cannot read.
     """
     from fontTools.ttLib import TTFont
 
-    css = (_verovio_data() / f"{MUSIC_FONT}.css").read_text(encoding="utf-8")
-    data = base64.b64decode(re.search(r"base64,([^)]+)\)", css).group(1))
-    font = TTFont(io.BytesIO(data))
+    font = TTFont(io.BytesIO(_music_font_woff2()))
     font.flavor = None
     out = io.BytesIO()
     font.save(out)
     return out.getvalue()
+
+
+def _music_font_woff2() -> bytes:
+    """Verovio 6.5+ ships fonts/<font>.woff2; older releases embed the
+    same WOFF2 in <font>.css."""
+    data = _verovio_data()
+    woff2 = data / "fonts" / f"{MUSIC_FONT}.woff2"
+    if woff2.exists():
+        return woff2.read_bytes()
+    css = (data / f"{MUSIC_FONT}.css").read_text(encoding="utf-8")
+    return base64.b64decode(re.search(r"base64,([^)]+)\)", css).group(1))
 
 
 def _page_path(first: Path, page: int) -> Path:

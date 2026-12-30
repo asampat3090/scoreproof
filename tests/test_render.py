@@ -1,5 +1,6 @@
 """Tests for rendering sheet music and audio."""
 
+import base64
 import wave
 from pathlib import Path
 
@@ -157,3 +158,18 @@ def test_unknown_render_target(chorale_file):
 def test_unknown_page_size(chorale_file):
     with pytest.raises(ScoreError, match="Choose from: letter, a4"):
         render.render(chorale_file, "pdf", page_size="legal")
+
+
+@pytest.mark.parametrize("layout", ["fonts-folder", "css"])
+def test_music_font_found_in_either_verovio_layout(tmp_path, monkeypatch, layout):
+    """Verovio 6.5 moved the font from <font>.css to fonts/<font>.woff2."""
+    woff2 = render._music_font_woff2()
+    if layout == "fonts-folder":
+        (tmp_path / "fonts").mkdir()
+        (tmp_path / "fonts" / f"{render.MUSIC_FONT}.woff2").write_bytes(woff2)
+    else:
+        encoded = base64.b64encode(woff2).decode()
+        css = f"@font-face {{ src: url(data:font/woff2;base64,{encoded}) }}"
+        (tmp_path / f"{render.MUSIC_FONT}.css").write_text(css, encoding="utf-8")
+    monkeypatch.setattr(render, "_verovio_data", lambda: tmp_path)
+    assert render._music_font_woff2() == woff2
