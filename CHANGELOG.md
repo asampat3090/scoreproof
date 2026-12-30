@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 (2026-12-29)
 
 ### Fixed
 - PDF and PNG sheet music works with Verovio 6.5, released 2026-12-20. It moved the music font out of `Leipzig.css`, so fresh installs of 0.2.3 failed with `FileNotFoundError`. Both the old and new layouts are supported.
