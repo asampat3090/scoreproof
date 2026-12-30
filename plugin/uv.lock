@@ -815,7 +815,7 @@ wheels = [
 
 [[package]]
 name = "scoreproof"
-version = "0.2.3"
+version = "0.2.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "brotli" },
@@ -827,21 +827,21 @@ dependencies = [
     { name = "typst" },
     { name = "verovio" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/99/6b/9babf63e988a760fa3b2ae0779b51b1f775374eab7adfdb69622272a361c/scoreproof-0.2.3.tar.gz", hash = "sha256:63371ac7feffdf05bff1910d1802a8e70f0e0564366213b45d22e1ac95ac2ec3", size = 102805, upload-time = "2026-12-17T16:41:02.352Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b4/6f/c157ed5ebeb20a49fd300384d8472f1ecd43f02fef42b06b66f65d4ac3b4/scoreproof-0.2.4.tar.gz", hash = "sha256:7ba930a05015afa7a04195604ae213e8d376134b81d4f9beb2f1b63d68455842", size = 103675, upload-time = "2026-12-30T15:08:01.835Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/63/d5/e6f1da0ebc8f658543f1cdcb3d0dc7601cd03f33a634c735facce03b90a5/scoreproof-0.2.3-py3-none-any.whl", hash = "sha256:6cc78b30fdcc11d8622308b6d093cd44117989363ea56684e4ec7f35045f172e", size = 80903, upload-time = "2026-12-17T16:41:01.185Z" },
+    { url = "https://files.pythonhosted.org/packages/22/db/f63937eab3be516b91c399757e0a1ae676500da500a907c3816ee968a891/scoreproof-0.2.4-py3-none-any.whl", hash = "sha256:29a597f711ca3d2bf94437e25fcb4ab351684a1419f609f09c68a846128f3648", size = 81066, upload-time = "2026-12-30T15:08:00.517Z" },
 ]
 
 [[package]]
 name = "scoreproof-plugin"
-version = "0.2.3"
+version = "0.2.4"
 source = { virtual = "." }
 dependencies = [
     { name = "scoreproof" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "scoreproof", specifier = "==0.2.3" }]
+requires-dist = [{ name = "scoreproof", specifier = "==0.2.4" }]
 
 [[package]]
 name = "six"
@@ -955,15 +955,15 @@ wheels = [
 
 [[package]]
 name = "verovio"
-version = "6.4.0"
+version = "6.5.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/42/e4/0e52bfdfa97a8743141fe9a6d304aa017eca684664663bb38def7daf4101/verovio-6.4.0.tar.gz", hash = "sha256:d3492e0b99cd3d1581f0fa8bc37c4c869bc1b0a9494d4b2bf73cc3917f3354a9", size = 6237991, upload-time = "2026-10-30T11:28:24.874Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6f/0f/3fade962ba15749ac15f40c461ae7aee5060c4ea4013387182dfbade71d0/verovio-6.5.0.tar.gz", hash = "sha256:17b2cf51af782f7f03eb26c3ce367d09f1219c022d097ae595ea2bd8eed36c43", size = 7506272, upload-time = "2026-12-20T16:36:07.518Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/02/e0/1e1428a851b3f6304c2ca9ae47a92553f9b3bd60d1c9d8010dfb6cbac47c/verovio-6.4.0-cp310-abi3-macosx_13_0_arm64.whl", hash = "sha256:ed2aa5b696dca772b49da7393f3c74115410a2152eada7f88689ed631d73eaac", size = 7419822, upload-time = "2026-10-30T11:28:12.607Z" },
-    { url = "https://files.pythonhosted.org/packages/92/e0/882946d6333222c2994c340fbdaa21909df4ba2958f8bd2a633ed2c08e96/verovio-6.4.0-cp310-abi3-macosx_13_0_x86_64.whl", hash = "sha256:bd2a38bc47349e06a5b92078fcc8c50eca4bf49cfa899234d613e2be62bdd9e8", size = 7700023, upload-time = "2026-10-30T11:28:14.906Z" },
-    { url = "https://files.pythonhosted.org/packages/6c/9a/fb33a1872b58aa38cb2bbc20319a07494c43d56310a59bdb3ce34d6071be/verovio-6.4.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:250b01736f4a73583e722b6c5226afa7664065d34ca81d5f731444381e62b987", size = 8215065, upload-time = "2026-10-30T11:28:16.849Z" },
-    { url = "https://files.pythonhosted.org/packages/06/5a/88d9750147156dcd353c705097e57d6d23201b08b292ef4f29f20d24a20d/verovio-6.4.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:6b254295f8542d6c625cd00f788675cf39455ec309ba191a64124cbd16d83db0", size = 8614328, upload-time = "2026-10-30T11:28:18.719Z" },
-    { url = "https://files.pythonhosted.org/packages/e9/a3/fe81ca815c9d84834d155450dc4d70618c7ea78a04bb9d28ecdbbdb5a5f2/verovio-6.4.0-cp310-abi3-win_amd64.whl", hash = "sha256:d81bee29b83978a48a065710cb16ebba0914c9c2212305e8c154a6f05d864424", size = 5862891, upload-time = "2026-10-30T11:28:22.897Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/fe/0138ce67f48ae4c3cfbd033c962d1d1b75dea5adfdeb00f468f4beb2a51b/verovio-6.5.0-cp310-abi3-macosx_13_0_arm64.whl", hash = "sha256:c947b2abecc24c6b3482cadc88d8e2b42c2ef215add37851e200cf9d7c78caf5", size = 7402866, upload-time = "2026-12-20T16:35:56.301Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/22/01570aa9755207987f20db8e92263f813c503f99597a9ace71c57001a5d6/verovio-6.5.0-cp310-abi3-macosx_13_0_x86_64.whl", hash = "sha256:7fd41b052aec63cae7a8b352cb27977d3210dfc598b36c353add28f42e55cb56", size = 7713669, upload-time = "2026-12-20T16:35:58.409Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/8b/fabe59a6ecf871f0047ccc2f7cb2978b25ca20f87ff5b23310ebcb995f81/verovio-6.5.0-cp310-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:140fb3c7734194eb084546aef52e94f87bde0529ceef3b86797c1154720899d8", size = 8110690, upload-time = "2026-12-20T16:35:59.925Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/19/f8988058157c9047c97e0a0ea88e9ab2f696dcdfe7d13508c634f7b7f7db/verovio-6.5.0-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a4fc3a699a9014bb449c9afafe0d6d0f07995e9db816f92c9a7201457e252499", size = 8746130, upload-time = "2026-12-20T16:36:01.957Z" },
+    { url = "https://files.pythonhosted.org/packages/55/d6/c11f9029383d3d0ec029e45b0d7a6c9c0740e0a60a3bcd7dfb7d80b628a1/verovio-6.5.0-cp310-abi3-win_amd64.whl", hash = "sha256:d00f51764f47e9a1fd6de57a163ed140b9603703cdd3ea319f02c59da4614c61", size = 5933237, upload-time = "2026-12-20T16:36:05.621Z" },
 ]
 
 [[package]]
