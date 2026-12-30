@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- PDF and PNG sheet music works with Verovio 6.5, released 2026-12-20. It moved the music font out of `Leipzig.css`, so fresh installs of 0.2.3 failed with `FileNotFoundError`. Both the old and new layouts are supported.
 - The hosted connector no longer serves `subscriptions/listen` (MCP 2026-07-28). Its tools never change, so there is nothing to send; it now answers "Method not found" at once instead of holding an idle, billed stream until the 60-second timeout.
 
 ## 0.2.3 (2026-12-17)
